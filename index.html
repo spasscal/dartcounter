@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dart Score Tracker</title>
+<style>
+  body {
+    background-color: #1c1c1c;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 10px;
+  }
+  h1 {
+    text-align: center;
+    color: #00ff99;
+  }
+  .player {
+    background-color: #2a2a2a;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 10px;
+  }
+  .active {
+    border: 2px solid #00ff99;
+  }
+  button {
+    background-color: #00ff99;
+    border: none;
+    padding: 10px;
+    width: 100%;
+    font-size: 18px;
+    border-radius: 8px;
+    margin-top: 5px;
+    color: #000;
+  }
+  #history {
+    margin-top: 20px;
+    font-size: 14px;
+    color: #ccc;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎯 Dart Score Tracker</h1>
+<div id="players"></div>
+<button onclick="startListening()">🎤 Spracheingabe starten</button>
+<div id="history"></div>
+
+<script>
+const startScore = 501;
+let players = [];
+let activePlayer = 0;
+let recognition;
+
+function initGame(numPlayers) {
+  players = [];
+  for (let i = 0; i < numPlayers; i++) {
+    players.push({ name: `Spieler ${i+1}`, score: startScore });
+  }
+  renderPlayers();
+}
+
+function renderPlayers() {
+  const container = document.getElementById('players');
+  container.innerHTML = '';
+  players.forEach((p, index) => {
+    const div = document.createElement('div');
+    div.className = 'player' + (index === activePlayer ? ' active' : '');
+    div.innerHTML = `<strong>${p.name}</strong><br>Rest: ${p.score}`;
+    container.appendChild(div);
+  });
+}
+
+function startListening() {
+  if (!('webkitSpeechRecognition' in window)) {
+    alert("Spracherkennung wird von deinem Browser nicht unterstützt.");
+    return;
+  }
+  recognition = new webkitSpeechRecognition();
+  recognition.lang = "de-DE";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript.toLowerCase();
+    processSpeech(transcript);
+  };
+
+  recognition.start();
+}
+
+function processSpeech(text) {
+  // Beispiel: "spieler 2 20 5 1"
+  let match = text.match(/spieler\s*(\d)/);
+  if (match) {
+    activePlayer = parseInt(match[1]) - 1;
+  }
+  
+  let numbers = text.match(/\d+/g);
+  if (numbers && numbers.length >= 3) {
+    let darts = numbers.slice(-3).map(Number);
+    let sum = darts.reduce((a,b) => a + b, 0);
+    players[activePlayer].score -= sum;
+    if (players[activePlayer].score < 0) players[activePlayer].score = 0;
+    addHistory(players[activePlayer].name, darts, sum);
+    if (players[activePlayer].score === 0) {
+      alert(`${players[activePlayer].name} hat gewonnen!`);
+    } else {
+      nextPlayer();
+    }
+  }
+  renderPlayers();
+}
+
+function nextPlayer() {
+  activePlayer = (activePlayer + 1) % players.length;
+}
+
+function addHistory(name, darts, sum) {
+  const history = document.getElementById('history');
+  history.innerHTML = `<div>${name}: ${darts.join(', ')} = ${sum}</div>` + history.innerHTML;
+}
+
+// Start mit 4 Spielern als Beispiel
+initGame(4);
+</script>
+
+</body>
+</html>
